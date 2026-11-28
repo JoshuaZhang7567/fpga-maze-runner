@@ -2,6 +2,8 @@ module search_core(clock, resetn, start, algorithm, start_cell, current_cell, su
                    maze_addr, maze_data, maze_wren, maze_cell_code);
     parameter WAIT_CYCLES = 25_000_000;
 
+    localparam BFS = 1'b0, DFS = 1'b1;
+
     input clock, resetn;
 
     // start: 1 for (at least) one cycle to start a new search from start_cell
@@ -32,17 +34,40 @@ module search_core(clock, resetn, start, algorithm, start_cell, current_cell, su
         .pulse(wait_counter_pulse)
     );
 
-    wire fifo_sclr, fifo_rdreq, fifo_wrreq, fifo_empty;
-    wire [9:0] fifo_data, fifo_q;
+    reg algorithm_hold;
+    always @(posedge clock) begin
+        if (start) begin
+            algorithm_hold <= algorithm;
+        end
+    end
+    
+    wire [9:0] lifo_q, fifo_q;
+    wire fifo_empty, lifo_empty;
+
+    wire sclr, rdreq, wrreq, empty;
+    wire [9:0] data, q;
+
     fifo_1024x10 queue (
         .clock(clock),
-        .data(fifo_data),
-        .rdreq(fifo_rdreq),
-        .sclr(fifo_sclr),
-        .wrreq(fifo_wrreq),
+        .data(data),
+        .rdreq(rdreq & (algorithm_hold == BFS)),
+        .sclr(sclr),
+        .wrreq(wrreq & (algorithm_hold == BFS)),
         .empty(fifo_empty),
         .full(),
         .q(fifo_q),
+        .usedw()
+    );
+
+    lifo_1024x10 stack (
+        .clock(clock),
+        .data(data),
+        .rdreq(rdreq & (algorithm_hold == DFS)),
+        .sclr(sclr),
+        .wrreq(wrreq & (algorithm_hold == DFS)),
+        .empty(lifo_empty),
+        .full(),
+        .q(lifo_q),
         .usedw()
     );
 
@@ -62,17 +87,16 @@ module search_core(clock, resetn, start, algorithm, start_cell, current_cell, su
         .resetn(resetn),
         .half_second_pulse(wait_counter_pulse),
         .start(start),
-        .algorithm(algorithm),
         .start_cell(start_cell),
         .current_cell(current_cell),
         .success(success),
         .fail(fail),
-        .fifo_sclr(fifo_sclr),
-        .fifo_rdreq(fifo_rdreq),
-        .fifo_wrreq(fifo_wrreq),
-        .fifo_data(fifo_data),
-        .fifo_q(fifo_q),
-        .empty(fifo_empty),
+        .sclr(sclr),
+        .rdreq(rdreq),
+        .wrreq(wrreq),
+        .data(data),
+        .q(algorithm_hold ? lifo_q : fifo_q),
+        .empty(algorithm_hold ? lifo_q : fifo_q),
         .address_a(maze_addr),
         .data_a(maze_data),
         .wren_a(maze_wren),

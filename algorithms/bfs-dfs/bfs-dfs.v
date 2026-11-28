@@ -1,8 +1,8 @@
 // BFS over a 32x32 maze in maze_ram; one cell is expanded per half_second_pulse
 // Cell number = {y[4:0], x[4:0]}; the cell colours in RAM double as the visited flags
 module bfs_dfs(
-    clock, resetn, half_second_pulse, start, algorithm, start_cell, current_cell, success, fail,
-    fifo_sclr, fifo_rdreq, fifo_wrreq, fifo_data, fifo_q, empty,
+    clock, resetn, half_second_pulse, start, start_cell, current_cell, success, fail,
+    sclr, rdreq, wrreq, data, q, empty,
     address_a, data_a, wren_a, q_a, parent_addr, parent_data, parent_wren, parent_q);
 
     // path is relative to this file; wall_codes.vh is in the repo root
@@ -11,15 +11,14 @@ module bfs_dfs(
     input clock, resetn;
     input half_second_pulse; // 1 for one clock cycle every 0.5 s
     input start;
-    input algorithm;         // BFS = 0, DFS = 1; not used yet (DFS: swap the FIFO for a stack in top.v)
     input [9:0] start_cell;
     output [9:0] current_cell; // the cell being expanded, for top.v to highlight
     output success, fail;
 
-    // FIFO (fifo_1024x10, showahead off: q is valid the cycle after rdreq)
-    output reg fifo_sclr, fifo_rdreq, fifo_wrreq;
-    output reg [9:0] fifo_data;
-    input [9:0] fifo_q;
+    // FIFO or LIFO (1024x10, showahead off: q is valid the cycle after rdreq)
+    output reg sclr, rdreq, wrreq;
+    output reg [9:0] data;
+    input [9:0] q;
     input empty;
 
     // maze_ram port A: read a cell, and mark it VISITED (q_a is valid the cycle after address_a)
@@ -34,13 +33,11 @@ module bfs_dfs(
     output reg [1:0] parent_data;
     input [1:0] parent_q;
 
-    localparam BFS = 1'b0, DFS = 1'b1;
-
     localparam  IDLE       = 5'd0,
                 CLEAR      = 5'd1, // empty the FIFO
                 PUSH_START = 5'd2, // push the start cell
                 WAIT       = 5'd3, // wait for the pulse, then pop
-                POP        = 5'd4, // fifo_q is valid: save it
+                POP        = 5'd4, // q is valid: save it
                 ADDR       = 5'd5, // send the neighbour's address to the RAM
                 CHECK      = 5'd6, // q_a is valid: push + mark, or finish
                 DONE       = 5'd7,
@@ -116,10 +113,10 @@ module bfs_dfs(
 
     // Output logic
     always @(*) begin
-        fifo_sclr  = 1'b0;
-        fifo_rdreq = 1'b0;
-        fifo_wrreq = 1'b0;
-        fifo_data  = 10'd0;
+        sclr  = 1'b0;
+        rdreq = 1'b0;
+        wrreq = 1'b0;
+        data  = 10'd0;
         address_a  = 14'd0;
         data_a     = 3'd0;
         wren_a     = 1'b0;
@@ -128,19 +125,19 @@ module bfs_dfs(
         parent_wren = 1'd0;
 
         case (current_state)
-            CLEAR: fifo_sclr = 1'b1;
+            CLEAR: sclr = 1'b1;
             PUSH_START: begin
-                fifo_wrreq = 1'b1;
-                fifo_data  = start_cell;
+                wrreq = 1'b1;
+                data  = start_cell;
             end
-            WAIT: fifo_rdreq = half_second_pulse & ~empty;
+            WAIT: rdreq = half_second_pulse & ~empty;
             ADDR: address_a = {4'd0, nb};
             CHECK: begin
                 address_a = {4'd0, nb};
                 if (nb_inside && q_a == CODE_OPEN) begin
                     // push the neighbour into FIFO
-                    fifo_wrreq = 1'b1;
-                    fifo_data  = nb;
+                    wrreq = 1'b1;
+                    data  = nb;
                     wren_a     = 1'b1;          // and mark it VISITED
                     data_a     = CODE_VISITED;
 
@@ -173,7 +170,7 @@ module bfs_dfs(
             if (current_state == CLEAR)
                 popped <= start_cell;
             else if (current_state == POP) begin
-                popped <= fifo_q;
+                popped <= q;
                 dir <= N;
             end
             else if (current_state == CHECK)

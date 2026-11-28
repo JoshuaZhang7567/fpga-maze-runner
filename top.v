@@ -6,12 +6,14 @@
 //   LEDR[7]   = search failed
 //   LEDR[8]   = core_start was seen (start and destination are both picked)
 //   LEDR[9]   = flips on every key event (W/A/S/D, arrows, Space; press or release)
-module top(CLOCK_50, KEY, LEDR, PS2_CLK, PS2_DAT,
+module top(CLOCK_50, KEY, LEDR, PS2_CLK, PS2_DAT, SW, HEX0, HEX1, HEX2,
            VGA_R, VGA_G, VGA_B, VGA_HS, VGA_VS, VGA_BLANK_N, VGA_SYNC_N, VGA_CLK);
     input CLOCK_50;
     input [3:0] KEY;            // all 4 declared to match the .qsf; only KEY[0] used
+    input [9:0] SW;
     inout PS2_CLK, PS2_DAT;
     output [9:0] LEDR;
+    output [6:0] HEX0, HEX1, HEX2;
 
     output [7:0] VGA_R, VGA_G, VGA_B;
     output VGA_HS, VGA_VS, VGA_BLANK_N, VGA_SYNC_N, VGA_CLK;
@@ -95,6 +97,15 @@ module top(CLOCK_50, KEY, LEDR, PS2_CLK, PS2_DAT,
         .cursor_y(),
         .state(state)
     );
+    
+    wire algorithm = SW[0];
+
+    hex_display #(
+        .algorithm(algorithm),
+        .HEX0(HEX0),
+        .HEX1(HEX1),
+        .HEX2(HEX2);
+    );
 
     wire [9:0] current_cell;
     wire core_success, core_fail;
@@ -104,7 +115,7 @@ module top(CLOCK_50, KEY, LEDR, PS2_CLK, PS2_DAT,
         .clock(CLOCK_50),
         .resetn(resetn),
         .start(core_start),
-        .algorithm(1'b0),
+        .algorithm(algorithm),
         .start_cell({start_y[4:0], start_x[4:0]}),      // = start_y * 32 + start_x
         .current_cell(current_cell),
         .success(core_success),
