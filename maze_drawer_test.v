@@ -20,11 +20,11 @@ module maze_drawer_test(CLOCK_50, KEY, SW, LEDR,
 
     // MAZE_1.mif is a 32x32 maze. 32 * 14 = 448 pixels, which fits in 480 rows
     // (SCALE_FACTOR = 16 would be 512 rows and run off the bottom of the screen).
-    parameter DIM_X = 32;
-    parameter DIM_Y = 32;
-    parameter SCALE = 14;
-    parameter ORIGIN_X = (640 - DIM_X * SCALE) / 2;   // 96: center horizontally
-    parameter ORIGIN_Y = (480 - DIM_Y * SCALE) / 2;   // 16: center vertically
+    localparam DIM_X = 32;
+    localparam DIM_Y = 32;
+    localparam SCALE = 14;
+    localparam ORIGIN_X = (640 - DIM_X * SCALE) / 2;   // 96: center horizontally
+    localparam ORIGIN_Y = (480 - DIM_Y * SCALE) / 2;   // 16: center vertically
 
     wire resetn = KEY[0];
 
@@ -70,11 +70,11 @@ module maze_drawer_test(CLOCK_50, KEY, SW, LEDR,
     maze_drawer #(.DIM_X(DIM_X), .DIM_Y(DIM_Y), .SCALE_FACTOR(SCALE)) dut (
         .resetn(resetn),
         .clock(CLOCK_50),
-        .enable(start),
-        .maze_cell_color(cell_code),
+        .start(start),
+        .maze_cell_code(cell_code),
         .maze_addr(maze_addr),
-        .x(ORIGIN_X[9:0]),
-        .y(ORIGIN_Y[8:0]),
+        .origin_x(ORIGIN_X[9:0]),
+        .origin_y(ORIGIN_Y[8:0]),
         .done(done),
         .vga_x(vga_x),
         .vga_y(vga_y),
@@ -85,7 +85,11 @@ module maze_drawer_test(CLOCK_50, KEY, SW, LEDR,
     // ---------------------------------------------------------------------------------
     // VGA
     // ---------------------------------------------------------------------------------
-    vga_adapter VGA (
+    vga_adapter #(
+        .RESOLUTION("640x480"),
+        .COLOR_DEPTH(9),
+        .BACKGROUND_IMAGE("UNUSED")   // no background MIF: screen starts black
+    ) VGA (
         .resetn(resetn),
         .clock(CLOCK_50),
         .color(vga_color),
@@ -101,9 +105,6 @@ module maze_drawer_test(CLOCK_50, KEY, SW, LEDR,
         .VGA_SYNC_N(VGA_SYNC_N),
         .VGA_CLK(VGA_CLK)
     );
-        defparam VGA.RESOLUTION = "640x480";
-        defparam VGA.COLOR_DEPTH = 9;
-        defparam VGA.BACKGROUND_IMAGE = "UNUSED";   // no background MIF: screen starts black
 
     // ---------------------------------------------------------------------------------
     // Status LEDs
