@@ -901,6 +901,9 @@ set_global_assignment -name VERILOG_FILE ../algorithms/search_core.v
 set_global_assignment -name VERILOG_FILE ../algorithms/bfs-dfs/bfs-dfs.v
 set_global_assignment -name VERILOG_FILE ../data-structures/lifo/lifo_1024x10.v
 set_global_assignment -name VERILOG_FILE ../hex_display.v
+set_global_assignment -name VERILOG_FILE ../generator/generator_core.v
+set_global_assignment -name VERILOG_FILE ../generator/generator_fsm/generator_fsm.v
+set_global_assignment -name VERILOG_FILE ../generator/lfsr/lfsr.v
 set_global_assignment -name VERILOG_FILE ../maze_drawer_test.v
 set_global_assignment -name VERILOG_FILE ../vga_adapter/vga_adapter.v
 set_global_assignment -name VERILOG_FILE ../vga_adapter/vga_address_translator.v

@@ -181,7 +181,7 @@ module top_fsm(clock, resetn, action, draw_done, core_done, clean_done, maze_cel
 
     // draw_start stays 1 for the whole DRAW_MAZE,
     // since iterator_2d only check start signal in IDLE, so drawer wouldn't be activated twice;
-    assign draw_start = (current_state == DRAW_MAZE) | (current_state == RUN_SIM) | (current_state == DONE);
+    assign draw_start = (current_state == DRAW_MAZE) | (current_state == RUN_SIM) | (current_state == DONE) | (current_state == CLEAN);
     assign core_start = (current_state == START_SIM);
     assign clean_start = (current_state == CLEAN);
     assign searching = (current_state == RUN_SIM);

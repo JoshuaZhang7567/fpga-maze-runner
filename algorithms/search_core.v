@@ -85,7 +85,7 @@ module search_core(clock, resetn, start, algorithm, start_cell, current_cell, su
     bfs_dfs bfs (
         .clock(clock),
         .resetn(resetn),
-        .half_second_pulse(wait_counter_pulse),
+        .pulse(wait_counter_pulse),
         .start(start),
         .start_cell(start_cell),
         .current_cell(current_cell),
@@ -96,7 +96,7 @@ module search_core(clock, resetn, start, algorithm, start_cell, current_cell, su
         .wrreq(wrreq),
         .data(data),
         .q(algorithm_hold ? lifo_q : fifo_q),
-        .empty(algorithm_hold ? lifo_q : fifo_q),
+        .empty(algorithm_hold ? lifo_empty : fifo_empty),
         .address_a(maze_addr),
         .data_a(maze_data),
         .wren_a(maze_wren),
