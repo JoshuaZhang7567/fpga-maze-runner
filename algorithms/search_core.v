@@ -112,7 +112,7 @@ module search_core(clock, resetn, start, algorithm, start_cell, current_cell, su
         .wrreq(wrreq),
         .data(data),
         .q(algorithm_hold ? lifo_q : fifo_q),
-        .empty(algorithm_hold ? lifo_q : fifo_q),
+        .empty(algorithm_hold ? lifo_empty : fifo_empty),
         .address_a(maze_addr),
         .data_a(maze_data),
         .wren_a(maze_wren),
