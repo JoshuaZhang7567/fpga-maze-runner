@@ -13,3 +13,17 @@ module hex_display(algorithm, HEX2, HEX1, HEX0);
     assign HEX1 = SEG_F;
     assign HEX0 = SEG_S;
 endmodule
+
+// Display hexadecimal number on 7-segment display
+module seg7_decoder_hex(d, display);
+    input [3:0] d;
+    output [6:0] display;
+
+    assign display[0] = (~d[3] & ~d[2] & ~d[1] & d[0]) | (~d[3] & d[2] & ~d[1] & ~d[0]) | (d[3] & d[2] & ~d[1] & d[0]) | (d[3] & ~d[2] & d[1] & d[0]);
+    assign display[1] = (~d[3] & d[2] & ~d[1] & d[0]) | (d[3] & d[2] & ~d[1] & ~d[0]) | (d[3] & d[1] & d[0]) | (d[2] & d[1] & ~d[0]);
+    assign display[2] = (~d[3] & ~d[2] & d[1] & ~d[0]) | (d[3] & d[2] & ~d[1] & ~d[0]) | (d[3] & d[2] & d[1]);
+    assign display[3] = (~d[3] & ~d[2] & ~d[1] & d[0]) | (~d[3] & d[2] & ~d[1] & ~d[0]) | (d[2] & d[1] & d[0]) | (d[3] & ~d[2] & d[1] & ~d[0]);
+    assign display[4] = (~d[3] & d[0]) | (~d[3] & d[2] & ~d[1]) | (~d[2] & ~d[1] & d[0]);
+    assign display[5] = (d[3] & d[2] & ~d[1] & d[0]) | (~d[3] & ~d[2] & d[0]) | (~d[3] & d[1] & d[0]) | (~d[3] & ~d[2] & d[1]);
+    assign display[6] = (~d[3] & ~d[2] & ~d[1]) | (~d[3] & d[2] & d[1] & d[0]) | (d[3] & d[2] & ~d[1] & ~d[0]);
+endmodule

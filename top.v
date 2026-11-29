@@ -6,14 +6,16 @@
 //   LEDR[7]   = search failed
 //   LEDR[8]   = core_start was seen (start and destination are both picked)
 //   LEDR[9]   = flips on every key event (W/A/S/D, arrows, Space; press or release)
-module top(CLOCK_50, KEY, LEDR, PS2_CLK, PS2_DAT, SW, HEX0, HEX1, HEX2,
+//   HEX0 - HEX2: display which algorithm is used
+//   HEX3 - HEX5: display the path length
+module top(CLOCK_50, KEY, LEDR, PS2_CLK, PS2_DAT, SW, HEX0, HEX1, HEX2, HEX3, HEX4, HEX5,
            VGA_R, VGA_G, VGA_B, VGA_HS, VGA_VS, VGA_BLANK_N, VGA_SYNC_N, VGA_CLK);
     input CLOCK_50;
     input [3:0] KEY;            // all 4 declared to match the .qsf; only KEY[0] used
     input [9:0] SW;
     inout PS2_CLK, PS2_DAT;
     output [9:0] LEDR;
-    output [6:0] HEX0, HEX1, HEX2;
+    output [6:0] HEX0, HEX1, HEX2, HEX3, HEX4, HEX5;
 
     output [7:0] VGA_R, VGA_G, VGA_B;
     output VGA_HS, VGA_VS, VGA_BLANK_N, VGA_SYNC_N, VGA_CLK;
@@ -109,6 +111,7 @@ module top(CLOCK_50, KEY, LEDR, PS2_CLK, PS2_DAT, SW, HEX0, HEX1, HEX2,
 
     wire [9:0] current_cell;
     wire core_success, core_fail;
+    wire [11:0] bt_path_len;
     search_core #(
         .WAIT_CYCLES(5_000_000) // adjust simulation speed here
     )   search_core (
@@ -123,9 +126,23 @@ module top(CLOCK_50, KEY, LEDR, PS2_CLK, PS2_DAT, SW, HEX0, HEX1, HEX2,
         .maze_addr(core_addr),
         .maze_data(core_data),
         .maze_wren(core_wren),
-        .maze_cell_code(ram_cell_code)
+        .maze_cell_code(ram_cell_code),
+        .bt_path_len(bt_path_len)
     );
     assign core_done = core_success | core_fail;
+
+    seg7_decoder_hex display_bt_path_len_0 (
+        .d(bt_path_len[3:0]),
+        .display(HEX3)
+    );
+    seg7_decoder_hex display_bt_path_len_1 (
+        .d(bt_path_len[7:4]),
+        .display(HEX4)
+    );
+    seg7_decoder_hex display_bt_path_len_2 (
+        .d(bt_path_len[11:8]),
+        .display(HEX5)
+    );
 
     maze_cleaner #(
         .DIM_X(DIM_X),
