@@ -100,11 +100,11 @@ module top(CLOCK_50, KEY, LEDR, PS2_CLK, PS2_DAT, SW, HEX0, HEX1, HEX2,
     
     wire algorithm = SW[0];
 
-    hex_display #(
+    hex_display display_algorithm(
         .algorithm(algorithm),
         .HEX0(HEX0),
         .HEX1(HEX1),
-        .HEX2(HEX2);
+        .HEX2(HEX2)
     );
 
     wire [9:0] current_cell;
