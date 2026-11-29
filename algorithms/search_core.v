@@ -1,5 +1,5 @@
 module search_core(clock, resetn, start, algorithm, start_cell, current_cell, success, fail,
-                   maze_addr, maze_data, maze_wren, maze_cell_code);
+                   maze_addr, maze_data, maze_wren, maze_cell_code, bt_path_len);
     parameter WAIT_CYCLES = 25_000_000;
 
     localparam BFS = 1'b0, DFS = 1'b1;
@@ -22,6 +22,8 @@ module search_core(clock, resetn, start, algorithm, start_cell, current_cell, su
     output maze_wren;
     input [2:0] maze_cell_code;
 
+    output wire [11:0] bt_path_len;
+
     wire wait_counter_pulse;
     counter #(.W(25)) wait_counter (
         .resetn(resetn),
@@ -33,6 +35,20 @@ module search_core(clock, resetn, start, algorithm, start_cell, current_cell, su
         .z(),
         .pulse(wait_counter_pulse)
     );
+
+
+    wire bt_path_len_increment;
+    counter #(.W(12)) bt_path_len_counter (
+        .resetn(resetn),
+        .clock(clock),
+        .init(12'd1), // the path length = # of cell in between + 1
+        .limit(12'd1024),
+        .step(12'd1),
+        .enable(bt_path_len_increment),
+        .z(bt_path_len),
+        .pulse()
+    );
+
 
     reg algorithm_hold;
     always @(posedge clock) begin
@@ -104,6 +120,7 @@ module search_core(clock, resetn, start, algorithm, start_cell, current_cell, su
         .parent_addr(parent_addr),
         .parent_data(parent_data),
         .parent_wren(parent_wren),
-        .parent_q(parent_q)
+        .parent_q(parent_q),
+        .bt_path_len_increment(bt_path_len_increment)
     );
 endmodule

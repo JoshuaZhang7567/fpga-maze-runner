@@ -3,7 +3,7 @@
 module bfs_dfs(
     clock, resetn, half_second_pulse, start, start_cell, current_cell, success, fail,
     sclr, rdreq, wrreq, data, q, empty,
-    address_a, data_a, wren_a, q_a, parent_addr, parent_data, parent_wren, parent_q);
+    address_a, data_a, wren_a, q_a, parent_addr, parent_data, parent_wren, parent_q, bt_path_len_increment);
 
     // path is relative to this file; wall_codes.vh is in the repo root
     `include "../../wall_codes.vh"
@@ -32,6 +32,9 @@ module bfs_dfs(
     output reg parent_wren;
     output reg [1:0] parent_data;
     input [1:0] parent_q;
+
+    // backtracking path length counter
+    output reg bt_path_len_increment;
 
     localparam  IDLE       = 5'd0,
                 CLEAR      = 5'd1, // empty the FIFO
@@ -123,6 +126,7 @@ module bfs_dfs(
         parent_addr = popped;
         parent_data = 2'd0;
         parent_wren = 1'd0;
+        bt_path_len_increment = 1'b0;
 
         case (current_state)
             CLEAR: sclr = 1'b1;
@@ -152,6 +156,9 @@ module bfs_dfs(
                 data_a = CODE_PATH;
                 address_a = {4'b0, popped};
             end
+            // BT_MOVE status always last for only 1 clock cycle
+            BT_MOVE: bt_path_len_increment = 1'b1;
+            default:;
         endcase
     end
 
