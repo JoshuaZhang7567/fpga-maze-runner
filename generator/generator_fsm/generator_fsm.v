@@ -2,7 +2,7 @@
 // Rooms are the cells with odd x and y (1..29); the cells between two rooms are walls that can be opened
 // Cell number = {y[4:0], x[4:0]}; a room that is still WALL has not been visited yet
 module generator_fsm(
-    clock, resetn, pulse, start, start_cell, rand_dir, current_cell, done,
+    clock, resetn, pulse, start, start_cell, rand_dir, load_seed, current_cell, done,
     sclr, rdreq, wrreq, data, q, empty,
     address_a, data_a, wren_a, q_a);
 
@@ -14,6 +14,7 @@ module generator_fsm(
     input start;
     input [9:0] start_cell;  // must be a room (odd x and y)
     input [1:0] rand_dir;    // random direction from the LFSR
+    output load_seed;        // hold the LFSR at the seed until carving starts
     output [9:0] current_cell; // the room being expanded, for top.v to highlight
     output done;
 
@@ -154,6 +155,7 @@ module generator_fsm(
     end
 
     assign done = (current_state == DONE);
+    assign load_seed = (current_state == IDLE);
 
     // FFs
     always @(posedge clock) begin

@@ -1,5 +1,6 @@
 //   KEY[0]    = reset (hold down to reset); every reset carves a new maze (~9 s, the room being carved is yellow)
 //   SW[0]     = search algorithm: 0 = BFS, 1 = DFS (read when the search starts)
+//   SW[9:1]   = maze seed: same switches = same maze (set them, then press KEY[0])
 //   HEX2-HEX0 = "bFS" or "dFS", the algorithm SW[0] selects
 //   LEDR[3:0] = state of point_select_fsm (see the FSM States in control/fsm.v)
 //   LEDR[4]   = show_cursor
@@ -138,6 +139,7 @@ module top(CLOCK_50, KEY, LEDR, PS2_CLK, PS2_DAT, SW, HEX0, HEX1, HEX2,
         .clock(CLOCK_50),
         .resetn(resetn),
         .start(clean_start),
+        .seed({1'b0, SW[9:1]}),
         .current_cell(gen_cell),
         .done(clean_done),
         .maze_addr(clean_addr),
