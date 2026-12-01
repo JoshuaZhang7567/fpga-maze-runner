@@ -1,4 +1,7 @@
-//   KEY[0]    = reset (hold down to reset)
+//   KEY[0]    = reset (hold down to reset); every reset carves a new maze (~9 s, the room being carved is yellow)
+//   SW[0]     = search algorithm: 0 = BFS, 1 = DFS (read when the search starts)
+//   SW[9:1]   = maze seed: same switches = same maze (set them, then press KEY[0])
+//   HEX2-HEX0 = "bFS" or "dFS", the algorithm SW[0] selects
 //   LEDR[3:0] = state of point_select_fsm (see the FSM States in control/fsm.v)
 //   LEDR[4]   = show_cursor
 //   LEDR[5]   = searching
@@ -30,6 +33,7 @@ module top(CLOCK_50, KEY, LEDR, PS2_CLK, PS2_DAT, SW, HEX0, HEX1, HEX2, HEX3, HE
     `include "wall_codes.vh"
 
     wire resetn = KEY[0];
+    wire carve = KEY[1];
 
     // action from keyboard decoder
     wire [3:0] action;
@@ -144,18 +148,21 @@ module top(CLOCK_50, KEY, LEDR, PS2_CLK, PS2_DAT, SW, HEX0, HEX1, HEX2, HEX3, HE
         .display(HEX5)
     );
 
-    maze_cleaner #(
-        .DIM_X(DIM_X),
-        .DIM_Y(DIM_Y)
-    ) maze_cleaner(
-        .resetn(resetn),
+    wire [9:0] gen_cell;
+
+    generator_core #(
+        .WAIT_CYCLES(1_000_000)
+    )   generator_core (
         .clock(CLOCK_50),
+        .resetn(resetn),
         .start(clean_start),
-        .maze_cell_code(ram_cell_code),
+        .seed({1'b0, SW[9:1]}),
+        .current_cell(gen_cell),
+        .done(clean_done),
         .maze_addr(clean_addr),
-        .maze_wren(clean_wren),
         .maze_data(clean_data),
-        .done(clean_done)
+        .maze_wren(clean_wren),
+        .maze_cell_code(ram_cell_code)
     );
 
     // Delay 1 cycle, since maze_ram takes 1 cycle to get the cell_color at draw_addr
@@ -168,7 +175,8 @@ module top(CLOCK_50, KEY, LEDR, PS2_CLK, PS2_DAT, SW, HEX0, HEX1, HEX2, HEX3, HE
     // Instead, they are superpositioned onto the display
     wire on_cursor  = show_cursor && (draw_addr_q == fsm_addr);
     wire on_current = searching   && (draw_addr_q == {4'd0, current_cell});
-    wire [2:0] draw_color_code = (on_cursor | on_current) ? CODE_CURRENT : draw_cell_code;
+    wire on_gen     = clean_start && (draw_addr_q == {4'd0, gen_cell}); // room being carved
+    wire [2:0] draw_color_code = (on_cursor | on_current | on_gen) ? CODE_CURRENT : draw_cell_code;
 
     wire [9:0] vga_x;
     wire [8:0] vga_y;

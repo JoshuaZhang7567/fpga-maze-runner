@@ -1,7 +1,7 @@
-// BFS over a 32x32 maze in maze_ram; one cell is expanded per half_second_pulse
+// BFS over a 32x32 maze in maze_ram; one cell is expanded per pulse
 // Cell number = {y[4:0], x[4:0]}; the cell colours in RAM double as the visited flags
 module bfs_dfs(
-    clock, resetn, half_second_pulse, start, start_cell, current_cell, success, fail,
+    clock, resetn, pulse, start, start_cell, current_cell, success, fail,
     sclr, rdreq, wrreq, data, q, empty,
     address_a, data_a, wren_a, q_a, parent_addr, parent_data, parent_wren, parent_q, bt_path_len_increment);
 
@@ -9,7 +9,7 @@ module bfs_dfs(
     `include "../../wall_codes.vh"
 
     input clock, resetn;
-    input half_second_pulse; // 1 for one clock cycle every 0.5 s
+    input pulse; // 1 for one clock cycle every 0.5 s
     input start;
     input [9:0] start_cell;
     output [9:0] current_cell; // the cell being expanded, for top.v to highlight
@@ -91,7 +91,7 @@ module bfs_dfs(
             CLEAR:      next_state = PUSH_START;
             PUSH_START: next_state = WAIT;
             WAIT: begin
-                if (!half_second_pulse) next_state = WAIT;
+                if (!pulse) next_state = WAIT;
                 else if (empty)         next_state = FAIL;
                 else                    next_state = POP;
             end
@@ -104,7 +104,7 @@ module bfs_dfs(
             end
             DONE: next_state = DONE; // stay until reset
             BT_WAIT: begin
-                if(half_second_pulse) next_state = BT_MOVE;
+                if(pulse) next_state = BT_MOVE;
                     else if(popped == start_cell) next_state = DONE;
                 else next_state = BT_WAIT;
             end
@@ -134,7 +134,7 @@ module bfs_dfs(
                 wrreq = 1'b1;
                 data  = start_cell;
             end
-            WAIT: rdreq = half_second_pulse & ~empty;
+            WAIT: rdreq = pulse & ~empty;
             ADDR: address_a = {4'd0, nb};
             CHECK: begin
                 address_a = {4'd0, nb};
@@ -151,7 +151,7 @@ module bfs_dfs(
                     parent_data = {dir[1], ~dir[0]}; // N <-> S, E <-> W
                 end
             end
-            BT_WAIT: if(half_second_pulse && popped != start_cell) begin
+            BT_WAIT: if(pulse && popped != start_cell) begin
                 wren_a = 1'b1;
                 data_a = CODE_PATH;
                 address_a = {4'b0, popped};
@@ -182,7 +182,7 @@ module bfs_dfs(
             end
             else if (current_state == CHECK)
                 dir <= dir + 2'd1;
-            else if (current_state == BT_WAIT && half_second_pulse)
+            else if (current_state == BT_WAIT && pulse)
                 dir <= parent_q;
             else if (current_state == BT_MOVE)
                 popped <= nb;
