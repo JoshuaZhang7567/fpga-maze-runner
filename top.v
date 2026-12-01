@@ -50,16 +50,16 @@ module top(CLOCK_50, KEY, LEDR, PS2_CLK, PS2_DAT, SW, HEX0, HEX1, HEX2, HEX3, HE
     // core_addr, core_data, core_wren: port A inputs from search_core
     // ram_cell_code: port A inputs from search_core and top_fsm, they won't use this port at the same time
     // draw_addr, draw_cell_code: port B, the cell that maze_drawer is drawing
-    wire [13:0] fsm_addr, core_addr, draw_addr, clean_addr;
-    wire [2:0] fsm_data, core_data, clean_data, ram_cell_code, draw_cell_code;
-    wire fsm_wren, core_wren, clean_wren;
+    wire [13:0] fsm_addr, core_addr, draw_addr, gen_addr;
+    wire [2:0] fsm_data, core_data, gen_data, ram_cell_code, draw_cell_code;
+    wire fsm_wren, core_wren, gen_wren;
 
-    // search, cleaner, point_select never need portA at the same time.
+    // search, generator, point_select never need portA at the same time.
     // we use a mux here to avoid Quartus Compilation Error
-    wire searching, clean_start;
-    wire [13:0] ram_addr_a = clean_start ? clean_addr : (searching ? core_addr : fsm_addr);
-    wire [2:0]  ram_data_a = clean_start ? clean_data : (searching ? core_data : fsm_data);
-    wire        ram_wren_a = clean_start ? clean_wren : (searching ? core_wren : fsm_wren);
+    wire searching, gen_start;
+    wire [13:0] ram_addr_a = gen_start ? gen_addr : (searching ? core_addr : fsm_addr);
+    wire [2:0]  ram_data_a = gen_start ? gen_data : (searching ? core_data : fsm_data);
+    wire        ram_wren_a = gen_start ? gen_wren : (searching ? core_wren : fsm_wren);
 
     maze_ram maze_ram (
         .clock(CLOCK_50),
@@ -73,7 +73,7 @@ module top(CLOCK_50, KEY, LEDR, PS2_CLK, PS2_DAT, SW, HEX0, HEX1, HEX2, HEX3, HE
         .q_b(draw_cell_code)
     );
 
-    wire draw_start, draw_done, core_start, core_done, clean_done, show_cursor;
+    wire draw_start, draw_done, core_start, core_done, gen_done, show_cursor;
     wire [3:0] state;
     wire [6:0] start_x, start_y;
     top_fsm #(
@@ -85,14 +85,14 @@ module top(CLOCK_50, KEY, LEDR, PS2_CLK, PS2_DAT, SW, HEX0, HEX1, HEX2, HEX3, HE
         .action(action),
         .draw_done(draw_done),
         .core_done(core_done),
-        .clean_done(clean_done),
+        .gen_done(gen_done),
         .maze_cell_code(ram_cell_code),
         .maze_addr(fsm_addr),
         .maze_data(fsm_data),
         .maze_wren(fsm_wren),
         .draw_start(draw_start),
         .core_start(core_start),
-        .clean_start(clean_start),
+        .gen_start(gen_start),
         .show_cursor(show_cursor),
         .searching(searching),
         .start_x(start_x),
@@ -155,13 +155,13 @@ module top(CLOCK_50, KEY, LEDR, PS2_CLK, PS2_DAT, SW, HEX0, HEX1, HEX2, HEX3, HE
     )   generator_core (
         .clock(CLOCK_50),
         .resetn(resetn),
-        .start(clean_start),
+        .start(gen_start),
         .seed({1'b0, SW[9:1]}),
         .current_cell(gen_cell),
-        .done(clean_done),
-        .maze_addr(clean_addr),
-        .maze_data(clean_data),
-        .maze_wren(clean_wren),
+        .done(gen_done),
+        .maze_addr(gen_addr),
+        .maze_data(gen_data),
+        .maze_wren(gen_wren),
         .maze_cell_code(ram_cell_code)
     );
 
@@ -175,7 +175,7 @@ module top(CLOCK_50, KEY, LEDR, PS2_CLK, PS2_DAT, SW, HEX0, HEX1, HEX2, HEX3, HE
     // Instead, they are superpositioned onto the display
     wire on_cursor  = show_cursor && (draw_addr_q == fsm_addr);
     wire on_current = searching   && (draw_addr_q == {4'd0, current_cell});
-    wire on_gen     = clean_start && (draw_addr_q == {4'd0, gen_cell}); // room being carved
+    wire on_gen     = gen_start && (draw_addr_q == {4'd0, gen_cell}); // room being carved
     wire [2:0] draw_color_code = (on_cursor | on_current | on_gen) ? CODE_CURRENT : draw_cell_code;
 
     wire [9:0] vga_x;

@@ -1,8 +1,8 @@
 // Top level control: draw the maze, pick a start and a destination with W/A/S/D + Space, then start the search core
 // The start and destination are written into maze_ram as START/GOAL, then maze_drawer redraws the whole maze
 // The cursor is NOT written into maze_ram: the top level shows it on top of the maze while show_cursor is 1
-module top_fsm(clock, resetn, action, draw_done, core_done, clean_done, maze_cell_code,
-                        maze_addr, maze_data, maze_wren, draw_start, core_start, clean_start, show_cursor, searching,
+module top_fsm(clock, resetn, action, draw_done, core_done, gen_done, maze_cell_code,
+                        maze_addr, maze_data, maze_wren, draw_start, core_start, gen_start, show_cursor, searching,
                         start_x, start_y, goal_x, goal_y, cursor_x, cursor_y, state);
     // ! DIM_X, DIM_Y must be the same as the ones in maze_drawer, otherwise maze_addr points at the wrong cell
     parameter DIM_X = 32;
@@ -12,8 +12,8 @@ module top_fsm(clock, resetn, action, draw_done, core_done, clean_done, maze_cel
 
     // draw_done: 1 for one cycle when maze_drawer finishes a redraw
     // core_done: 1 when the search core finishes
-    // clean_done: 1 when maze_cleaner finishes
-    input draw_done, core_done, clean_done;
+    // gen_done: 1 when generator_core finishes
+    input draw_done, core_done, gen_done;
 
     // maze_cell_code: the color code read from maze_ram, it is the cell under the cursor
     // maze_addr: the address of the maze_ram that we wanna read/write, it always points at the cursor
@@ -28,7 +28,7 @@ module top_fsm(clock, resetn, action, draw_done, core_done, clean_done, maze_cel
     // core_start: start the search core, 1 for one cycle
     // show_cursor: 1 if the top level should draw the cursor (at maze_addr) on top of the maze
     // searching: 1 while the search core runs, the top level gives maze_ram port A to the core
-    output draw_start, core_start, clean_start, show_cursor, searching;
+    output draw_start, core_start, gen_start, show_cursor, searching;
 
     // (start_x, start_y): the start that the user picked
     // (goal_x, goal_y): the destination that the user picked
@@ -55,7 +55,7 @@ module top_fsm(clock, resetn, action, draw_done, core_done, clean_done, maze_cel
     localparam RUN_SIM     = 4'b0100; // wait until the search core finishes
     localparam DONE        = 4'b0101; // stay here until reset
     localparam CONFIRM     = 4'b0110; // write START/GOAL into the cell under the cursor
-    localparam CLEAN       = 4'b0111; // Reset the maze
+    localparam GENERATE    = 4'b0111; // Generate the maze
 
     // current_state: PS
     // next_state: NS
@@ -121,7 +121,7 @@ module top_fsm(clock, resetn, action, draw_done, core_done, clean_done, maze_cel
             START_SIM: next_state = RUN_SIM;
             RUN_SIM: if(core_done) next_state = DONE;
             DONE: ;
-            CLEAN: if(clean_done) next_state = DRAW_MAZE;
+            GENERATE: if(gen_done) next_state = DRAW_MAZE;
             default: next_state = DRAW_MAZE;
         endcase
     end
@@ -129,7 +129,7 @@ module top_fsm(clock, resetn, action, draw_done, core_done, clean_done, maze_cel
     // FFs
     always @ (posedge clock) begin
         if(!resetn)
-            current_state <= CLEAN;
+            current_state <= GENERATE;
         else
             current_state <= next_state;
     end
@@ -181,9 +181,9 @@ module top_fsm(clock, resetn, action, draw_done, core_done, clean_done, maze_cel
 
     // draw_start stays 1 for the whole DRAW_MAZE,
     // since iterator_2d only check start signal in IDLE, so drawer wouldn't be activated twice;
-    assign draw_start = (current_state == DRAW_MAZE) | (current_state == RUN_SIM) | (current_state == DONE) | (current_state == CLEAN);
+    assign draw_start = (current_state == DRAW_MAZE) | (current_state == RUN_SIM) | (current_state == DONE) | (current_state == GENERATE);
     assign core_start = (current_state == START_SIM);
-    assign clean_start = (current_state == CLEAN);
+    assign gen_start = (current_state == GENERATE);
     assign searching = (current_state == RUN_SIM);
     // the cursor is shown until the destination is picked
     assign show_cursor = ~goal_picked;
